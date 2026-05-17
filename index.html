@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IG Analyzer ✦</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080810;
+  --s1: #0f0f1a;
+  --s2: #161624;
+  --card: #1c1c2e;
+  --border: #2e2e4a;
+  --border2: #3a3a5c;
+  --pink: #f72585;
+  --purple: #7209b7;
+  --blue: #4361ee;
+  --cyan: #4cc9f0;
+  --green: #06d6a0;
+  --yellow: #ffd166;
+  --red: #ef233c;
+  --text: #eeeeff;
+  --muted: #7777aa;
+  --muted2: #5555888;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  min-height: 100vh;
+}
+
+/* animated bg */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(ellipse 600px 400px at 10% 15%, rgba(114,9,183,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 500px 400px at 90% 85%, rgba(247,37,133,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 400px 300px at 50% 50%, rgba(67,97,238,0.04) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+.app { position:relative; z-index:1; max-width:960px; margin:0 auto; padding:24px 16px 60px; }
+
+/* ── HEADER ── */
+.header { text-align:center; margin-bottom:36px; }
+.logo {
+  display:inline-flex; align-items:center; gap:10px;
+  font-size:2rem; font-weight:900; letter-spacing:-1px;
+  background: linear-gradient(135deg, var(--pink), var(--purple), var(--blue));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.logo span { font-family:'Space Mono',monospace; }
+.subtitle { color:var(--muted); font-size:0.85rem; margin-top:6px; }
+
+/* ── INPUT SECTION ── */
+.input-section {
+  display:grid; grid-template-columns:1fr 1fr; gap:16px;
+  margin-bottom:20px;
+}
+@media(max-width:600px){ .input-section{ grid-template-columns:1fr; } }
+
+.input-box {
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:18px;
+  transition:border-color 0.2s;
+}
+.input-box:focus-within { border-color:var(--pink); }
+
+.input-label {
+  font-size:0.8rem; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:1px;
+  margin-bottom:10px;
+  display:flex; align-items:center; gap:6px;
+}
+.input-label .dot {
+  width:8px; height:8px; border-radius:50%;
+}
+.followers-label .dot { background:var(--cyan); }
+.following-label .dot { background:var(--pink); }
+
+.input-box textarea {
+  width:100%;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  color:var(--text);
+  font-family:'Space Mono', monospace;
+  font-size:0.72rem;
+  line-height:1.6;
+  resize:vertical;
+  min-height:160px;
+  outline:none;
+  direction:ltr;
+  transition:border-color 0.2s;
+}
+.input-box textarea:focus { border-color:var(--blue); }
+.input-box textarea::placeholder { color:var(--muted); font-family:'Cairo',sans-serif; font-size:0.8rem; }
+
+.hint { font-size:0.72rem; color:var(--muted); margin-top:8px; }
+
+/* ── ANALYZE BTN ── */
+.analyze-btn {
+  display:block; width:100%;
+  padding:16px;
+  background:linear-gradient(135deg, var(--purple), var(--pink));
+  border:none; border-radius:14px;
+  color:white; font-family:'Cairo',sans-serif;
+  font-size:1rem; font-weight:700;
+  cursor:pointer; margin-bottom:28px;
+  transition:all 0.2s;
+  box-shadow: 0 4px 20px rgba(247,37,133,0.25);
+  position:relative; overflow:hidden;
+}
+.analyze-btn:hover {
+  transform:translateY(-2px);
+  box-shadow: 0 8px 30px rgba(247,37,133,0.4);
+}
+.analyze-btn:active { transform:translateY(0); }
+.analyze-btn::after {
+  content:'';
+  position:absolute; inset:0;
+  background:linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+}
+.analyze-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+/* Loading */
+.loading {
+  display:none; text-align:center; padding:40px;
+  color:var(--muted);
+}
+.spinner {
+  width:40px; height:40px; border-radius:50%;
+  border:3px solid var(--border);
+  border-top-color:var(--pink);
+  animation:spin 0.8s linear infinite;
+  margin:0 auto 16px;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ── RESULTS ── */
+.results { display:none; }
+
+/* Stats grid */
+.stats-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(140px,1fr));
+  gap:12px; margin-bottom:24px;
+}
+.stat {
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:16px 14px;
+  text-align:center;
+  transition:transform 0.2s, border-color 0.2s;
+}
+.stat:hover { transform:translateY(-3px); border-color:var(--border2); }
+.stat .n {
+  font-family:'Space Mono',monospace;
+  font-size:1.9rem; font-weight:700;
+  line-height:1;
+}
+.stat .l { font-size:0.72rem; color:var(--muted); margin-top:6px; }
+.stat.pink .n { color:var(--pink); }
+.stat.cyan .n { color:var(--cyan); }
+.stat.green .n { color:var(--green); }
+.stat.yellow .n { color:var(--yellow); }
+.stat.red .n { color:var(--red); }
+.stat.purple .n { color:#b388ff; }
+
+/* Tabs */
+.tabs-wrapper {
+  display:flex; gap:8px; flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.tab {
+  padding:8px 16px;
+  border-radius:50px;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--muted);
+  font-family:'Cairo',sans-serif;
+  font-size:0.82rem; font-weight:600;
+  cursor:pointer;
+  transition:all 0.18s;
+  white-space:nowrap;
+}
+.tab:hover { border-color:var(--border2); color:var(--text); }
+.tab.active {
+  background:linear-gradient(135deg, var(--purple), var(--pink));
+  border-color:transparent; color:white;
+  box-shadow:0 3px 12px rgba(247,37,133,0.3);
+}
+
+/* Search */
+.search-wrap {
+  position:relative; margin-bottom:16px;
+}
+.search-wrap input {
+  width:100%;
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:11px 16px 11px 42px;
+  color:var(--text);
+  font-family:'Cairo',sans-serif;
+  font-size:0.9rem;
+  outline:none;
+  direction:rtl;
+  transition:border-color 0.2s;
+}
+.search-wrap input:focus { border-color:var(--blue); }
+.search-wrap input::placeholder { color:var(--muted); }
+.search-wrap .si {
+  position:absolute; left:14px; top:50%;
+  transform:translateY(-50%); color:var(--muted); font-size:1rem;
+}
+
+/* List */
+.list-header {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:10px;
+}
+.list-count { font-size:0.8rem; color:var(--muted); }
+.list-count b { color:var(--pink); }
+
+.user-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(260px,1fr));
+  gap:10px;
+}
+
+.user-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:12px 14px;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  cursor:pointer;
+  transition:all 0.18s;
+  text-decoration:none;
+  color:inherit;
+  position:relative;
+  overflow:hidden;
+}
+.user-card:hover {
+  border-color:var(--pink);
+  transform:translateY(-2px);
+  box-shadow:0 6px 20px rgba(247,37,133,0.12);
+}
+.user-card::before {
+  content:'';
+  position:absolute; inset:0;
+  background:linear-gradient(135deg, rgba(114,9,183,0.04), rgba(247,37,133,0.04));
+  opacity:0; transition:opacity 0.18s;
+}
+.user-card:hover::before { opacity:1; }
+
+.avatar {
+  width:42px; height:42px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1rem; font-weight:900;
+  flex-shrink:0; color:white;
+  position:relative;
+}
+.avatar.girl {
+  background:linear-gradient(135deg, #f72585, #b5179e);
+}
+.avatar.boy {
+  background:linear-gradient(135deg, #4361ee, #3a0ca3);
+}
+.avatar.unknown {
+  background:linear-gradient(135deg, #555, #333);
+}
+
+/* gender icon on avatar */
+.gender-icon {
+  position:absolute; bottom:-2px; right:-2px;
+  width:16px; height:16px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.6rem;
+  border:1.5px solid var(--card);
+}
+.gender-icon.girl { background:var(--pink); }
+.gender-icon.boy { background:var(--blue); }
+.gender-icon.unknown { background:var(--muted); }
+
+.user-info { flex:1; min-width:0; }
+.uname {
+  font-size:0.83rem; font-weight:700;
+  direction:ltr; text-align:right;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  color:var(--text);
+}
+.dname {
+  font-size:0.73rem; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  margin-top:2px;
+}
+
+.badges { display:flex; gap:4px; flex-shrink:0; flex-direction:column; align-items:flex-end; }
+.badge {
+  font-size:0.65rem; font-weight:700;
+  padding:2px 8px; border-radius:50px;
+  white-space:nowrap;
+}
+.badge.mutual { background:rgba(6,214,160,0.12); color:var(--green); border:1px solid rgba(6,214,160,0.2); }
+.badge.ghost { background:rgba(239,35,60,0.12); color:var(--red); border:1px solid rgba(239,35,60,0.2); }
+.badge.fan { background:rgba(76,201,240,0.12); color:var(--cyan); border:1px solid rgba(76,201,240,0.2); }
+.badge.following-only { background:rgba(255,209,102,0.12); color:var(--yellow); border:1px solid rgba(255,209,102,0.2); }
+.badge.girl-b { background:rgba(247,37,133,0.1); color:var(--pink); border:1px solid rgba(247,37,133,0.2); }
+.badge.boy-b { background:rgba(67,97,238,0.1); color:#7b9fff; border:1px solid rgba(67,97,238,0.2); }
+
+.ext-arrow {
+  font-size:0.7rem; color:var(--muted);
+  opacity:0; transition:opacity 0.15s; flex-shrink:0;
+}
+.user-card:hover .ext-arrow { opacity:1; }
+
+/* Empty */
+.empty {
+  text-align:center; padding:50px 20px;
+  color:var(--muted); grid-column:1/-1;
+}
+.empty .ei { font-size:2.5rem; margin-bottom:10px; }
+
+/* Error */
+.error-msg {
+  background:rgba(239,35,60,0.1);
+  border:1px solid rgba(239,35,60,0.3);
+  border-radius:12px; padding:14px 18px;
+  color:var(--red); font-size:0.85rem;
+  margin-bottom:16px; display:none;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">✦ <span>IG</span> Analyzer</div>
+    <div class="subtitle">الصق قائمة الـ Followers والـ Following وهيحللهم ليك على طول 🔍</div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-section">
+    <div class="input-box">
+      <div class="input-label followers-label">
+        <span class="dot"></span> Followers — اللي بيتابعوكِ
+      </div>
+      <textarea id="followersInput" oninput="previewCount('followersInput','followersCount')" placeholder="الصقي هنا أسماء الـ Followers
+(يوزر نيم + اسم أو يوزر نيم بس — كل سطر شخص)
+
+مثال:
+mora_mo8
+Amro Mohamed
+bassantsobhyy_
+..."></textarea>
+      <div class="hint">📋 الصقي النص زي ما هو من الإنستجرام &nbsp;|&nbsp; اتقرأ: <b id="followersCount" style="color:var(--cyan)">0 يوزر</b></div>
+    </div>
+    <div class="input-box">
+      <div class="input-label following-label">
+        <span class="dot"></span> Following — اللي بتتابعيهم
+      </div>
+      <textarea id="followingInput" oninput="previewCount('followingInput','followingCount')" placeholder="الصقي هنا أسماء الـ Following
+(يوزر نيم + اسم أو يوزر نيم بس — كل سطر شخص)
+
+مثال:
+mora_mo8
+Amro Mohamed
+jana_elsheme
+Jana Mohammed
+..."></textarea>
+      <div class="hint">📋 الصقي النص زي ما هو من الإنستجرام &nbsp;|&nbsp; اتقرأ: <b id="followingCount" style="color:var(--pink)">0 يوزر</b></div>
+    </div>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+    ✦ حلل دلوقتي بـ AI
+  </button>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>AI بيحلل الأسماء ويعرف الجنس... ثانية 🧠</p>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- Tabs -->
+    <div class="tabs-wrapper">
+      <button class="tab active" onclick="setTab('all',this)">الكل 👥</button>
+      <button class="tab" onclick="setTab('ghost',this)">مش بيتابعوكِ ❌</button>
+      <button class="tab" onclick="setTab('fan',this)">بيتابعوكِ بس 👀</button>
+      <button class="tab" onclick="setTab('mutual',this)">Mutual ✅</button>
+      <button class="tab" onclick="setTab('girl',this)">بنات 👩</button>
+      <button class="tab" onclick="setTab('boy',this)">ولاد 👦</button>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrap">
+      <span class="si">🔍</span>
+      <input type="text" id="searchInput" placeholder="ابحثي عن يوزر أو اسم..." oninput="renderList()">
+    </div>
+
+    <div class="list-header">
+      <div class="list-count">عارضة <b id="showCount">0</b> من أصل <b id="totalCount">0</b></div>
+    </div>
+
+    <div class="user-list" id="userList"></div>
+  </div>
+
+</div>
+
+<script>
+let allUsers = [];
+let activeTab = 'all';
+
+// ── Parse raw Instagram text into [{username, displayName}]
+function parseList(raw) {
+  // Normalize line endings
+  const lines = raw.replace(/\r\n/g,'\n').replace(/\r/g,'\n')
+    .split('\n').map(l => l.trim()).filter(Boolean);
+
+  // Meta lines to skip (Instagram UI chrome)
+  const META_RE = /^(search|followers|following|suggested|meta|about|blog|jobs|help|api|privacy|terms|locations|popular|english|instagram lite|meta ai|threads|contact uploading|meta verified|© \d+|followed by|message|follow|remove|\d+(\.\d+)?[km]? (posts?|followers?|following))/i;
+
+  // A valid Instagram username: 1–30 chars, only a-z 0-9 _ .
+  // Must have at least 1 char and no spaces
+  const USERNAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._]{0,29}$/;
+
+  // A line is "clearly a display name" if it contains:
+  // - spaces between words, OR arabic/emoji chars, OR special unicode letters
+  // We still allow English-only display names (e.g. "Ahmed Nader")
+  function isDisplayName(line) {
+    // has space = likely display name
+    if (line.includes(' ')) return true;
+    // has arabic or non-latin unicode
+    if (/[\u0600-\u06FF\u0750-\u077F\u{1F000}-\u{1FFFF}]/u.test(line)) return true;
+    // has emoji
+    if (/\p{Emoji_Presentation}/u.test(line)) return true;
+    return false;
+  }
+
+  function isUsername(line) {
+    return USERNAME_RE.test(line) && !isDisplayName(line);
+  }
+
+  const users = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Skip meta/UI lines
+    if (META_RE.test(line)) { i++; continue; }
+
+    if (isUsername(line)) {
+      const uname = line.toLowerCase();
+      // Peek at next line — is it a display name?
+      const next = lines[i + 1];
+      if (next && !META_RE.test(next) && !isUsername(next)) {
+        // next line is a display name
+        users.push({ username: uname, displayName: next });
+        i += 2;
+      } else {
+        // no display name for this user
+        users.push({ username: uname, displayName: '' });
+        i++;
+      }
+    } else {
+      // Not a username line — skip (it's a stray display name or meta text)
+      i++;
+    }
+  }
+
+  return users;
+}
+
+// ── Get initials for avatar
+function initials(u) {
+  if (u.displayName) {
+    const parts = u.displayName.replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0]||'') + (parts[1][0]||'');
+    if (parts[0]) return parts[0][0];
+  }
+  return u.username[0] || '?';
+}
+
+// ── AI gender detection via Claude API
+async function detectGenders(users) {
+  // Build a compact list to send
+  const list = users.map((u,i) => `${i}|${u.username}|${u.displayName}`).join('\n');
+
+  const prompt = `أنت محلل أسماء. لديك قائمة أشخاص من إنستجرام مصريين/عرب.
+لكل شخص: رقم|username|اسم_العرض
+
+حدد جنس كل شخص: girl أو boy أو unknown
+اعتمد على:
+- الاسم العربي أو الإنجليزي في displayName
+- اليوزرنيم (أسماء زي jana, sara, malak, mariam, salma = girl / أسماء زي ahmed, omar, ziad, mohamed, amr = boy)
+
+أرجع JSON فقط بالشكل:
+{"results":[{"i":0,"g":"girl"},{"i":1,"g":"boy"},...]}
+
+لا تكتب أي شيء غير JSON.
+
+القائمة:
+${list}`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+
+  const data = await response.json();
+  const text = data.content.map(b => b.text||'').join('');
+  try {
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    return parsed.results; // [{i, g}]
+  } catch(e) {
+    return [];
+  }
+}
+
+function previewCount(textareaId, countId) {
+  const raw = document.getElementById(textareaId).value;
+  const parsed = parseList(raw);
+  document.getElementById(countId).textContent = parsed.length + ' يوزر';
+}
+
+async function analyze() {
+  const followersRaw = document.getElementById('followersInput').value;
+  const followingRaw = document.getElementById('followingInput').value;
+
+  const errorEl = document.getElementById('errorMsg');
+  errorEl.style.display = 'none';
+
+  if (!followersRaw.trim()) {
+    errorEl.textContent = '❌ الصقي قائمة الـ Followers الأول!';
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+
+  // Parse
+  const followers = parseList(followersRaw);
+  const following = followingRaw.trim() ? parseList(followingRaw) : [];
+
+  const followerSet = new Set(followers.map(u => u.username));
+  const followingSet = new Set(following.map(u => u.username));
+
+  // Merge all unique users
+  const allMap = new Map();
+  followers.forEach(u => {
+    allMap.set(u.username, { ...u, isFollower: true, isFollowing: false, gender: 'unknown' });
+  });
+  following.forEach(u => {
+    if (allMap.has(u.username)) {
+      allMap.get(u.username).isFollowing = true;
+    } else {
+      allMap.set(u.username, { ...u, isFollower: false, isFollowing: true, gender: 'unknown' });
+    }
+  });
+
+  allUsers = Array.from(allMap.values());
+
+  // AI gender detection — send in batches of 80
+  try {
+    const batchSize = 80;
+    for (let start = 0; start < allUsers.length; start += batchSize) {
+      const batch = allUsers.slice(start, start + batchSize);
+      const results = await detectGenders(batch);
+      results.forEach(r => {
+        if (allUsers[start + r.i]) {
+          allUsers[start + r.i].gender = r.g;
+        }
+      });
+    }
+  } catch(e) {
+    console.warn('Gender detection failed:', e);
+  }
+
+  // Compute relationship
+  allUsers.forEach(u => {
+    if (u.isFollower && u.isFollowing) u.rel = 'mutual';
+    else if (u.isFollower && !u.isFollowing) u.rel = 'fan'; // follows you, you don't follow back
+    else if (!u.isFollower && u.isFollowing) u.rel = 'ghost'; // you follow, they don't follow back
+  });
+
+  // Stats
+  const total = allUsers.length;
+  const mutual = allUsers.filter(u => u.rel === 'mutual').length;
+  const fans = allUsers.filter(u => u.rel === 'fan').length;
+  const ghosts = allUsers.filter(u => u.rel === 'ghost').length;
+  const girls = allUsers.filter(u => u.gender === 'girl').length;
+  const boys = allUsers.filter(u => u.gender === 'boy').length;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat pink"><div class="n">${followers.length}</div><div class="l">Followers</div></div>
+    <div class="stat cyan"><div class="n">${following.length}</div><div class="l">Following</div></div>
+    <div class="stat green"><div class="n">${mutual}</div><div class="l">Mutual ✅</div></div>
+    <div class="stat red"><div class="n">${ghosts}</div><div class="l">مش بيتابعوكِ ❌</div></div>
+    <div class="stat yellow"><div class="n">${fans}</div><div class="l">بيتابعوكِ بس 👀</div></div>
+    <div class="stat pink"><div class="n">${girls}</div><div class="l">بنات 👩</div></div>
+    <div class="stat" style=""><div class="n" style="color:#7b9fff">${boys}</div><div class="l">ولاد 👦</div></div>
+  `;
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('totalCount').textContent = total;
+
+  activeTab = 'all';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab')[0].classList.add('active');
+  document.getElementById('searchInput').value = '';
+
+  renderList();
+
+  btn.disabled = false;
+}
+
+function setTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+
+  let filtered = allUsers.filter(u => {
+    if (activeTab === 'mutual' && u.rel !== 'mutual') return false;
+    if (activeTab === 'ghost' && u.rel !== 'ghost') return false;
+    if (activeTab === 'fan' && u.rel !== 'fan') return false;
+    if (activeTab === 'girl' && u.gender !== 'girl') return false;
+    if (activeTab === 'boy' && u.gender !== 'boy') return false;
+    if (q && !u.username.includes(q) && !u.displayName.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  // Sort alphabetically
+  filtered.sort((a,b) => a.username.localeCompare(b.username));
+
+  document.getElementById('showCount').textContent = filtered.length;
+
+  const list = document.getElementById('userList');
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty"><div class="ei">🔍</div><p>مفيش نتايج</p></div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(u => {
+    const ini = initials(u).toUpperCase();
+    const gClass = u.gender === 'girl' ? 'girl' : u.gender === 'boy' ? 'boy' : 'unknown';
+    const gIcon = u.gender === 'girl' ? '♀' : u.gender === 'boy' ? '♂' : '?';
+    const gBadge = u.gender === 'girl'
+      ? '<span class="badge girl-b">👩 بنت</span>'
+      : u.gender === 'boy'
+      ? '<span class="badge boy-b">👦 ولد</span>'
+      : '';
+
+    const relBadge = u.rel === 'mutual'
+      ? '<span class="badge mutual">Mutual ✅</span>'
+      : u.rel === 'fan'
+      ? '<span class="badge fan">بيتابعك 👀</span>'
+      : '<span class="badge ghost">مش بيتابعك ❌</span>';
+
+    const displayName = u.displayName
+      ? `<div class="dname">${escHtml(u.displayName)}</div>` : '';
+
+    return `
+    <a class="user-card" href="https://instagram.com/${encodeURIComponent(u.username)}" target="_blank" rel="noopener">
+      <div class="avatar ${gClass}">
+        ${ini}
+        <span class="gender-icon ${gClass}">${gIcon}</span>
+      </div>
+      <div class="user-info">
+        <div class="uname">@${escHtml(u.username)}</div>
+        ${displayName}
+      </div>
+      <div class="badges">
+        ${relBadge}
+        ${gBadge}
+      </div>
+      <span class="ext-arrow">↗</span>
+    </a>`;
+  }).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
